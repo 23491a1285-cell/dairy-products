@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dairy Products - Fresh From Our Farm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+/* I picked these colours because I like pink a lot */
+body{margin:0;font-family:Arial;background:#fff5f5}
+.header{background:#e91e63;color:white;padding:15px;display:flex;justify-content:space-between;align-items:center}
+.header h2{margin:0;font-size:20px}
+/* my mom said pink header will look good if its a little dark */
+.top-box{text-align:center;padding:25px 15px;background:#ffe0e8}
+.top-box h1{color:#c2185b;margin:5px}
+.top-box p{color:#555}
+.filter-btn{padding:8px 14px;border-radius:20px;border:1px solid #e91e63;background:white;color:#e91e63;margin:3px}
+.filter-btn.active{background:#e91e63;color:white}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+/* I kept 2 boxes in a row, it looks good on phone */
+.card{background:white;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #ddd;padding-bottom:10px;text-align:center}
+.card img{width:100%;height:120px;object-fit:cover}
+.card h4{margin:8px 5px 2px}
+.card small{color:grey}
+.price{color:#2e7d32;font-weight:bold;margin:6px}
+.add-btn{background:#2e7d32;color:white;border:none;padding:8px 15px;border-radius:20px}
+.add-btn:active{background:#ff9800} /* when you click it becomes orange, I liked that */
+#cartBox{display:none;position:fixed;bottom:0;left:0;right:0;background:white;padding:15px;border-radius:20px 20px 0 0;box-shadow:0 -3px 15px #999;max-height:70vh;overflow:auto}
+input{width:95%;padding:10px;margin:5px 0;border:1px solid #ddd;border-radius:8px}
+.order-btn{background:#ff9800;color:white;border:none;padding:12px;width:100%;border-radius:10px;font-size:16px;font-weight:bold}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h2>🐄 Dairy Products</h2>
+  <button onclick="openCart()" style="background:white;border:none;padding:7px 12px;border-radius:20px">🛒 Cart (<span id="count">0</span>)</button>
+</div>
+
+<div class="top-box">
+  <h1>From Our Farm To Your Home 🥛</h1>
+  <p>Hi! This is our farm in Tandur.<br>
+  Every morning we give fresh milk. No water mixed, fully pure.</p>
+  <p style="background:#ff1744;color:white;display:inline-block;padding:5px 12px;border-radius:15px;font-size:13px">🔥 Today Offer on Ghee!</p>
+  <p style="font-size:13px;color:#888">Our homemade curd is very famous, please try once 😋</p>
+</div>
+
+<div style="text-align:center">
+  <button class="filter-btn active" onclick="show('all',this)">All</button>
+  <button class="filter-btn" onclick="show('milk',this)">Milk</button>
+  <button class="filter-btn" onclick="show('curd',this)">Curd</button>
+  <button class="filter-btn" onclick="show('ghee',this)">Ghee</button>
+  <button class="filter-btn" onclick="show('paneer',this)">Paneer</button>
+</div>
+
+<div class="grid" id="box"></div>
+
+<!-- cart comes from bottom -->
+<div id="cartBox">
+  <div style="display:flex;justify-content:space-between"><h3>Your Order</h3><span onclick="closeCart()" style="cursor:pointer">❌</span></div>
+  <div id="cartItems"></div>
+  <h3 id="total">Total: Rs 0</h3>
+  <p style="font-size:12px;color:green">Free delivery above Rs 200, only in Tandur</p>
+  <input id="myName" placeholder="Your name?">
+  <input id="myPhone" placeholder="Phone number">
+  <input id="myAddress" placeholder="Address - Where in Tandur?">
+  <button class="order-btn" onclick="sendOrder()">Send Order on WhatsApp 📲</button>
+  <p style="font-size:11px;color:#999;text-align:center">I will check and reply to you</p>
+</div>
+
+<p style="text-align:center;padding:20px;color:#888">Made with love ❤️<br>Tandur - 98765 43210<br>We come at 6 AM, if late please forgive us 😅</p>
+
+<script>
+// I wrote this list from what we have at home
+// rates are what my dad told me, I kept them less than market
+let items = [
+  {id:1, name:"Cow Milk - 1 Litre", type:"milk", rate:50, old:60, info:"Morning milk, with cream", pic:"https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400"},
+  {id:2, name:"Buffalo Milk - 1 Litre", type:"milk", rate:70, old:80, info:"Very thick", pic:"https://images.unsplash.com/photo-1563636619-e9143da7973b?w=400"},
+  {id:3, name:"Homemade Curd - Half Kg", type:"curd", rate:40, old:50, info:"My mom made it, less sour", pic:"https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400"},
+  {id:4, name:"Buttermilk - 500ml", type:"curd", rate:25, old:30, info:"With coriander and curry leaves", pic:"https://images.unsplash.com/photo-1626200419199-391ae4be7a41?w=400"},
+  {id:5, name:"Desi Ghee - Half Litre", type:"ghee", rate:350, old:420, info:"Smell is super, my aunt also asks for it", pic:"https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=400"},
+  {id:6, name:"White Butter - 200g", type:"ghee", rate:110, old:130, info:"Fresh butter, kids love it", pic:"https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?w=400"},
+  {id:7, name:"Paneer - 250g", type:"paneer", rate:90, old:110, info:"Made daily, very soft", pic:"https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=400"},
+  {id:8, name:"Kova - 250g", type:"paneer", rate:120, old:150, info:"For sweets, my sister likes it", pic:"https://images.unsplash.com/photo-1551024506-0bccd828d307?w=400"},
+];
+
+let cart = {};
+let presentFilter = 'all';
+
+// this function shows products, I learnt it from youtube
+function showProducts(){
+  let html = "";
+  for(let i=0;i<items.length;i++){
+    let p = items[i];
+    if(presentFilter != 'all' && p.type != presentFilter) continue;
+    html += `<div class="card">
+      <img src="${p.pic}">
+      <h4>${p.name}</h4>
+      <small>${p.info}</small>
+      <div class="price">Rs ${p.rate} <span style="color:#999;text-decoration:line-through;font-size:12px">Rs ${p.old}</span></div>
+      <button class="add-btn" onclick="addKar(${p.id})">Add +</button>
+    </div>`;
+  }
+  document.getElementById('box').innerHTML = html;
+}
+
+function show(type, btn){
+  presentFilter = type;
+  let all = document.querySelectorAll('.filter-btn');
+  for(let b of all) b.classList.remove('active');
+  btn.classList.add('active');
+  showProducts();
+}
+
+function addKar(id){
+  if(cart[id]) cart[id] = cart[id] + 1;
+  else cart[id] = 1;
+  updateCart();
+  alert("Added! Thank you 😊");
+}
+
+function updateCart(){
+  let totalCount = 0;
+  let totalMoney = 0;
+  let listHtml = "";
+  for(let id in cart){
+    let p = null;
+    for(let k of items) if(k.id == id) p = k;
+    totalCount += cart[id];
+    totalMoney += p.rate * cart[id];
+    listHtml += `<p>${p.name} x ${cart[id]} - Rs ${p.rate*cart[id]} <span onclick="deleteItem(${id})" style="color:red">❌</span></p>`;
+  }
+  document.getElementById('count').innerText = totalCount;
+  document.getElementById('cartItems').innerHTML = listHtml || "Nothing added yet";
+  document.getElementById('total').innerText = "Total: Rs " + totalMoney;
+}
+
+function deleteItem(id){ delete cart[id]; updateCart(); }
+function openCart(){ document.getElementById('cartBox').style.display = 'block'; }
+function closeCart(){ document.getElementById('cartBox').style.display = 'none'; }
+
+function sendOrder(){
+  let n = document.getElementById('myName').value;
+  let ph = document.getElementById('myPhone').value;
+  let ad = document.getElementById('myAddress').value;
+  if(!n || !ph || !ad){ alert("Please enter name, phone and address"); return; }
+  let msg = "Hi! I want to order%0AName: " + n + "%0APhone: " + ph + "%0AAddress: " + ad + "%0A";
+  for(let id in cart){
+    let p = null;
+    for(let k of items) if(k.id == id) p = k;
+    msg += p.name + " x " + cart[id] + "%0A";
+  }
+  msg += document.getElementById('total').innerText;
+  // this is my number, change it to yours
+  window.open("https://wa.me/919876543210?text=" + msg);
+}
+
+showProducts();
+</script>
+</body>
+</html>
